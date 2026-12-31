@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#fefefe">
+<title>Ranker</title>
+<style>
+:root{color-scheme:light;--blue:#247cde;--paper:#fefefe;--ink:#222;--muted:#707070;--line:#dedede}*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.55 Georgia,'Times New Roman',serif}button,textarea{font:inherit}button{cursor:pointer}button:focus-visible,textarea:focus-visible{outline:2px solid var(--blue);outline-offset:4px}button:disabled{opacity:.45;cursor:default}main{max-width:760px;margin:auto;padding:0 28px 64px}header{padding:36px 0 24px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}header h1{font-size:27px;letter-spacing:-.055em;font-weight:normal;margin:0;color:var(--blue)}.save{font-size:13px;color:var(--muted)}section{padding-top:56px}h2{font-size:clamp(32px,6vw,48px);font-weight:normal;letter-spacing:-.05em;line-height:1.16;margin:0 0 16px}p{margin:0 0 24px;color:var(--muted)}label{display:block;margin-bottom:9px}textarea{width:100%;min-height:260px;resize:vertical;padding:17px 20px;background:var(--paper);border:1px solid var(--line);border-radius:3px;line-height:1.65;color:var(--ink)}textarea::placeholder{color:#999}.line{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px}.count,.hint,small{font-size:14px;color:var(--muted)}.primary,.outline,.plain{padding:11px 24px;border-radius:3px;background:var(--paper);border:1px solid var(--line);color:var(--ink);transition:background .15s,border-color .15s,color .15s}.primary{background:var(--blue);border-color:var(--blue);color:#fff}.primary:hover{background:#1768bd}.outline:hover,.choice:hover{border-color:var(--blue);color:var(--blue)}.plain{padding:8px 0;border:none;color:var(--muted)}.plain:hover{color:var(--blue)}.progress-label{display:flex;justify-content:space-between;gap:8px;margin-bottom:9px;color:var(--muted);font-size:14px}progress{display:block;width:100%;height:5px;border:0;border-radius:0;appearance:none;background:#eee}progress::-webkit-progress-bar{background:#eee}progress::-webkit-progress-value{background:var(--blue)}progress::-moz-progress-bar{background:var(--blue)}.question{text-align:center;margin:48px 0 24px;font-size:25px;letter-spacing:-.025em;font-weight:normal}.choices{display:grid;grid-template-columns:1fr 1fr;gap:14px}.choice{min-height:132px;padding:24px 18px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;border:1px solid var(--line);border-radius:3px;background:var(--paper);color:var(--ink);overflow-wrap:anywhere;min-width:0}.choice strong{font-weight:normal;font-size:clamp(20px,4vw,28px);line-height:1.25;max-width:100%}kbd{font:12px/1.5 Georgia,serif;color:var(--muted);border:1px solid var(--line);border-radius:2px;padding:0 6px}.draws{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}.draws button{display:flex;justify-content:center;align-items:center;gap:10px;padding:13px 8px}.controls{margin-top:22px;display:flex;justify-content:space-between;gap:16px}.ranking{padding:0;margin:31px 0;border-top:1px solid var(--line);list-style:none}.ranking li{display:grid;grid-template-columns:60px 1fr;align-items:start;gap:12px;padding:15px 0;border-bottom:1px solid #e9e9e9;overflow-wrap:anywhere}.rank{color:var(--blue);font-variant-numeric:tabular-nums}.rank-name{min-width:0}.result-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.error{color:#a22;min-height:1.5em;margin:10px 0 0;font-size:14px}[hidden]{display:none!important}@media(max-width:520px){main{padding:0 20px 40px}header{padding:24px 0 18px}section{padding-top:35px}.question{margin-top:34px}.choices,.draws{gap:9px}.choice{min-height:120px;padding:16px 9px}.draws{margin-top:9px}.draws button{font-size:15px;gap:5px}.ranking li{grid-template-columns:40px 1fr}.keyboard{display:none}}@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body><main><header><h1>Ranker</h1><span id="save-status" class="save" role="status">Saved in this browser</span></header>
+<section id="setup"><h2>Rank anything.</h2><p>Enter your options, then choose between pairs to find your personal ranking.</p><form id="setup-form"><label for="entries">Options, one per line</label><textarea id="entries" placeholder="Option 1&#10;Option 2&#10;Option 3" spellcheck="false"></textarea><div class="line"><span id="count" class="count">0 options</span><button type="submit" class="primary">Start ranking</button></div><div id="error" class="error" role="alert"></div></form></section>
+<section id="compare" hidden><div class="progress-label"><span id="comparison-count">Comparison 1</span><span id="percent">0% complete</span></div><progress id="progress" value="0" max="100" aria-label="Ranking progress"></progress><h2 class="question">Which do you prefer?</h2><div class="choices"><button id="left" class="choice" data-choice="left"><strong id="left-name"></strong><kbd class="keyboard">←</kbd></button><button id="right" class="choice" data-choice="right"><strong id="right-name"></strong><kbd class="keyboard">→</kbd></button></div><div class="draws"><button class="outline" data-choice="tie">I like both <kbd class="keyboard">↑</kbd></button><button class="outline" data-choice="tie">No opinion <kbd class="keyboard">↓</kbd></button></div><div class="controls"><button class="plain" id="undo">Undo last choice</button><button class="plain" id="restart">Start over</button></div></section>
+<section id="results" hidden><h2>Your ranking.</h2><p id="result-summary"></p><ol id="ranking" class="ranking"></ol><div class="result-actions"><button class="primary" id="copy">Copy ranking</button><button class="outline" id="again">New ranking</button><button class="plain" id="result-undo">Undo last choice</button></div><div id="notice" class="hint" role="status"></div></section>
+</main>
+<script>
+'use strict';
+// A bottom-up interactive merge sort. Each group holds equally ranked options.
+const Ranker = (() => {
+  const clone = value => JSON.parse(JSON.stringify(value));
+  const parse = text => [...new Set(text.split(/\r?\n/).map(s=>s.trim()).filter(Boolean))];
+  const size = groups => groups.reduce((n,g)=>n+g.length,0);
+  function start(names) {
+    return advance({names:[...names],runs:names.map(name=>[[name]]),next:[],pair:null,pass:0,processed:0,comparisons:0,done:false});
+  }
+  function advance(s) {
+    while (!s.done) {
+      if (s.pair) {
+        const p=s.pair;
+        if (p.left.length && p.right.length) return s;
+        const remaining=[...p.left,...p.right];
+        s.processed+=size(remaining); p.out.push(...remaining);
+        s.next.push(p.out);s.pair=null;
+      }
+      if (s.runs.length>=2) {
+        s.pair={left:s.runs.shift(),right:s.runs.shift(),out:[]};continue;
+      }
+      if (s.runs.length===1) { const last=s.runs.shift();s.next.push(last);s.processed+=size(last); }
+      if (s.next.length===1) { s.done=true;s.result=s.next[0];return s; }
+      s.runs=s.next;s.next=[];s.pass++;s.processed=0;
+    }
+    return s;
+  }
+  function choose(state,choice) {
+    const s=clone(state);if(s.done||!s.pair||!['left','right','tie'].includes(choice))return s;
+    const p=s.pair;let g;
+    if(choice==='left')g=p.left.shift();else if(choice==='right')g=p.right.shift();else g=[...p.left.shift(),...p.right.shift()];
+    p.out.push(g);s.processed+=g.length;s.comparisons++;return advance(s);
+  }
+  function progress(s) {return s.done?100:Math.min(99,Math.floor(100*(s.pass+s.processed/s.names.length)/Math.ceil(Math.log2(s.names.length))));}
+  function rows(s) {let rank=1;return s.result.flatMap(g=>{const row=g.map(name=>({rank,name}));rank+=g.length;return row;});}
+  return {start,choose,progress,parse,rows,clone};
+})();
+if (typeof module !== 'undefined') module.exports=Ranker;
+if (typeof document !== 'undefined') {
+const $=id=>document.getElementById(id), key='ranker.session.v1';
+let app={text:'',state:null,undo:null};
+try {const saved=JSON.parse(localStorage.getItem(key));if(saved&&typeof saved.text==='string'&&(!saved.state||Array.isArray(saved.state.names)))app=saved;} catch(e) { /* unavailable or invalid storage */ }
+function save(){try{localStorage.setItem(key,JSON.stringify(app));$('save-status').textContent='Saved in this browser';}catch(e){$('save-status').textContent='Could not save locally';}}
+function count(){const n=Ranker.parse($('entries').value).length;$('count').textContent=`${n} option${n===1?'':'s'}`;}
+function render(){const s=app.state; $('setup').hidden=!!s;$('compare').hidden=!s||s.done;$('results').hidden=!s||!s.done; $('undo').disabled=$('result-undo').disabled=!app.undo;
+if(!s){$('entries').value=app.text;count();return;}
+if(s.done){const rows=Ranker.rows(s);$('ranking').replaceChildren(...rows.map(r=>{const li=document.createElement('li'),rank=document.createElement('span'),name=document.createElement('span');rank.className='rank';rank.textContent=r.rank+'.'; name.className='rank-name';name.textContent=r.name;li.append(rank,name);return li;}));$('result-summary').textContent=`${s.names.length} options ranked after ${s.comparisons} comparison${s.comparisons===1?'':'s'}.`;return;}
+const pct=Ranker.progress(s);$('comparison-count').textContent=`Comparison ${s.comparisons+1}`;$('percent').textContent=`${pct}% complete`;$('progress').value=pct;$('left-name').textContent=s.pair.left[0].join(' / ');$('right-name').textContent=s.pair.right[0].join(' / ');}
+function choose(c){if(!app.state||app.state.done)return; app.undo=Ranker.clone(app.state);app.state=Ranker.choose(app.state,c);save();render();}
+function undo(){if(!app.undo)return;app.state=app.undo;app.undo=null;save();render();}
+function reset(){if(app.state&&!app.state.done&&!confirm('Start over? Your current ranking progress will be cleared.'))return;app.state=null;app.undo=null;$('notice').textContent='';save();render();$('entries').focus();}
+$('setup-form').addEventListener('submit',e=>{e.preventDefault();const names=Ranker.parse($('entries').value);if(names.length<2){$('error').textContent='Enter at least two different options.';return;}$('error').textContent='';app.text=$('entries').value;app.state=Ranker.start(names);app.undo=null;save();render();});
+$('entries').addEventListener('input',()=>{app.text=$('entries').value;$('error').textContent='';count();save();});
+document.querySelectorAll('[data-choice]').forEach(el=>el.addEventListener('click',()=>choose(el.dataset.choice)));
+$('undo').onclick=$('result-undo').onclick=undo;$('restart').onclick=$('again').onclick=reset;
+$('copy').onclick=async()=>{const text=Ranker.rows(app.state).map(r=>`${r.rank}. ${r.name}`).join('\n');try{await navigator.clipboard.writeText(text);$('notice').textContent='Ranking copied.';}catch(e){const area=document.createElement('textarea');area.value=text;document.body.append(area);area.select();try{$('notice').textContent=document.execCommand('copy')?'Ranking copied.':'Copy unavailable.';}catch(e){$('notice').textContent='Copy unavailable.';}area.remove();}};
+document.addEventListener('keydown',e=>{if(!app.state||app.state.done||e.repeat||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)return;const keys={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'tie',ArrowDown:'tie'};if(keys[e.key]){e.preventDefault();choose(keys[e.key]);}});
+render();
+}
+</script></body></html>
