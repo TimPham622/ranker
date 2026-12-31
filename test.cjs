@@ -1,17 +1,10 @@
-const fs=require('node:fs'),assert=require('node:assert/strict'),vm=require('node:vm');
-const script=fs.readFileSync(__dirname+'/index.html','utf8').match(/<script>([\s\S]*?)<\/script>/)[1];const sandbox={module:{exports:{}}};vm.runInNewContext(script,sandbox);const R=sandbox.module.exports;
-const plain=x=>JSON.parse(JSON.stringify(x));
-assert.deepEqual(plain(R.parse('A\n B \nA\n\nC')),['A','B','C']);
-for(let n=2;n<=100;n++){
- const names=Array.from({length:n},(_,i)=>String(i));
- for(const mode of ['ascending','descending','tie','mixed']){
-  let s=R.start(names),last=0,steps=0;
-  while(!s.done){const a=Number(s.pair.left[0][0]),b=Number(s.pair.right[0][0]);let c=mode==='tie'?'tie':mode==='ascending'?(a<b?'left':'right'):mode==='descending'?(a>b?'left':'right'):a%3===b%3?'tie':a%3<b%3?'left':'right';s=R.choose(s,c);assert(R.progress(s)>=last);last=R.progress(s);assert(++steps<10000);s=JSON.parse(JSON.stringify(s));}
-  const rows=plain(R.rows(s));assert.equal(rows.length,n);assert.equal(new Set(rows.map(r=>r.name)).size,n);assert.equal(R.progress(s),100);
-  if(mode==='ascending')assert.deepEqual(rows.map(r=>r.name),names);
-  if(mode==='descending')assert.deepEqual(rows.map(r=>r.name),[...names].reverse());
-  if(mode==='tie')assert(rows.every(r=>r.rank===1));
-  if(mode==='mixed')for(let i=1;i<rows.length;i++){assert(Number(rows[i-1].name)%3<=Number(rows[i].name)%3);if(Number(rows[i-1].name)%3===Number(rows[i].name)%3)assert.equal(rows[i-1].rank,rows[i].rank);}
- }
-}
-console.log('Passed sorting, tied ranks, monotonic progress, serialization and duplicate tests.');
+const assert=require('node:assert/strict');const R=require('./engine.js');
+assert.deepEqual(R.parse(' A\nB\nA\n\nC '),['A','B','C']);
+function solve(order,cmp){const g=R.groups(order);let step=g.next(),count=0;while(!step.done){const {a,b}=step.value;step=g.next(cmp(a,b));count++;assert(count<=R.worst(order.length));}return {groups:step.value,count};}
+function* perms(a,i=0){if(i===a.length){yield a.slice();return;}for(let j=i;j<a.length;j++){[a[i],a[j]]=[a[j],a[i]];yield* perms(a,i+1);[a[i],a[j]]=[a[j],a[i]];}}
+for(let n=2;n<=8;n++){const items=Array.from({length:n},(_,i)=>i);let max=0;for(const order of perms(items.slice())){const s=solve(order,(a,b)=>Math.sign(a-b));assert.deepEqual(s.groups.flat(),items);max=Math.max(max,s.count);}assert.equal(max,R.worst(n));}
+for(let n=2;n<=160;n++){const items=Array.from({length:n},(_,i)=>i);const random=items.slice().sort((a,b)=>Math.sin(a*31)-Math.sin(b*31));const strict=solve(random,(a,b)=>Math.sign(a-b));assert.deepEqual(strict.groups.flat(),items);const tied=solve(random,(a,b)=>Math.sign(a%4-b%4));assert.equal(tied.groups.length,Math.min(n,4));assert.equal(tied.groups.flat().length,n);for(const [i,g] of tied.groups.entries())assert(g.every(x=>x%4===i));assert.equal(solve(items,()=>0).groups.length,1);}
+let s=R.start(['a','b','c','d','e','f'],'quick');assert.equal(R.view(s).stage,'tiers');s.assignments=[0,1,1,3,0,0];assert.equal(R.view(s).stage,'config');s.settings=[true,false,false,true];let v=R.view(s);while(v.stage==='compare'){s.answers.push(v.a<v.b?-1:1);s=JSON.parse(JSON.stringify(s));v=R.view(s);}assert.equal(v.stage,'results');assert.deepEqual(R.rows(s,v.groups),[{rank:1,name:'a'},{rank:2,name:'e'},{rank:3,name:'f'},{rank:4,name:'b'},{rank:4,name:'c'},{rank:6,name:'d'}]);
+const quick=R.start(['a','b','c','d'],'quick');quick.assignments=[0,0,0,0];quick.settings=[false,false,false,false];assert.deepEqual(R.rows(quick,R.view(quick).groups).map(r=>r.rank),[1,1,1,1]);assert.deepEqual(R.estimate(quick),[0,0]);
+for(let n=2;n<90;n++){let s=R.start(Array.from({length:n},(_,i)=>String(i)),'precise');let v=R.view(s);while(v.stage==='compare'){const [lo,hi]=R.estimate(s,2);assert(lo>=1&&hi>=lo&&hi<=R.totalWorst(s)-s.answers.length);s.answers.push(v.a<v.b?-1:1);v=R.view(s);}assert.deepEqual(v.groups.flat(),s.names.map((_,i)=>i));}
+console.log('Passed exhaustive small permutations, Ford–Johnson worst-case bounds, ties, tier settings, replay and estimates.');
