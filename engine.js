@@ -3,6 +3,8 @@
 const Ranker = (() => {
   const clone = x => JSON.parse(JSON.stringify(x));
   const parse = text => [...new Set(text.split(/\r?\n/).map(s=>s.trim()).filter(Boolean))];
+  // Fisher–Yates: create a random permutation without mutating the input list.
+  function shuffle(items,random=Math.random){const shuffled=items.slice();for(let i=shuffled.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[shuffled[i],shuffled[j]]=[shuffled[j],shuffled[i]];}return shuffled;}
   const tiers = ['Love','Like','Neutral','Dislike'];
   const worst = n => {let sum=0;for(let k=1;k<=n;k++)sum+=Math.ceil(Math.log2(3*k/4));return sum||0;};
   function* compare(a,b,dsu) {
@@ -65,6 +67,6 @@ const Ranker = (() => {
   }
   const cache=new Map();
   function initialEstimate(n){if(n<2)return [0,0];if(cache.has(n))return cache.get(n);const s=start(Array.from({length:n},(_,i)=>String(i)),'precise');const e=estimate(s,n>300?8:24);cache.set(n,e);return e;}
-  return {clone,parse,tiers,worst,groups,start,bucketize,replay,view,rows,totalWorst,estimate,initialEstimate};
+  return {clone,parse,shuffle,tiers,worst,groups,start,bucketize,replay,view,rows,totalWorst,estimate,initialEstimate};
 })();
 if(typeof module!=='undefined')module.exports=Ranker;

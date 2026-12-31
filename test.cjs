@@ -1,5 +1,6 @@
 const assert=require('node:assert/strict');const R=require('./engine.js');
 assert.deepEqual(R.parse(' A\nB\nA\n\nC '),['A','B','C']);
+const original=['A','B','C','D'];const shuffled=R.shuffle(original,()=>0);assert.deepEqual(shuffled,['B','C','D','A']);assert.deepEqual(original,['A','B','C','D']);assert.deepEqual([...shuffled].sort(),[...original].sort());for(const mode of ['quick','precise']){const session=R.start(shuffled,mode);assert.deepEqual(JSON.parse(JSON.stringify(session)).names,shuffled);}
 function solve(order,cmp){const g=R.groups(order);let step=g.next(),count=0;while(!step.done){const {a,b}=step.value;step=g.next(cmp(a,b));count++;assert(count<=R.worst(order.length));}return {groups:step.value,count};}
 function* perms(a,i=0){if(i===a.length){yield a.slice();return;}for(let j=i;j<a.length;j++){[a[i],a[j]]=[a[j],a[i]];yield* perms(a,i+1);[a[i],a[j]]=[a[j],a[i]];}}
 for(let n=2;n<=8;n++){const items=Array.from({length:n},(_,i)=>i);let max=0;for(const order of perms(items.slice())){const s=solve(order,(a,b)=>Math.sign(a-b));assert.deepEqual(s.groups.flat(),items);max=Math.max(max,s.count);}assert.equal(max,R.worst(n));}
